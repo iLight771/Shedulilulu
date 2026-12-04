@@ -1,6 +1,5 @@
 import SwiftUI
 
-// 1. Верхний блок
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
@@ -53,7 +52,6 @@ struct TopStatusView: View {
     }
 }
 
-// 2. Строка списка
 struct LessonRowView: View {
     let lesson: Lesson
     
@@ -70,11 +68,13 @@ struct LessonRowView: View {
                 .font(.subheadline).foregroundColor(.secondary)
                 .multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(12)
     }
 }
 
-// 3. Основной экран
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
@@ -82,17 +82,9 @@ struct ContentView: View {
     
     @State private var showingEditSheet = false
     
-    // ХИТРОСТЬ: Вычисляем разницу между виртуальным и физическим экраном
-    var magicOffset: CGFloat {
-        let virtualHeight = UIScreen.main.bounds.height
-        let physicalHeight = UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
-        
-        // Если разница большая (как на iPhone 8 с твиком XR) — возвращаем фиксированный отступ
-        // Если разница маленькая (обычный iPhone) — возвращаем 0, чтобы ничего не ломать
-        if virtualHeight - physicalHeight > 50 {
-            return 280 // Подобрано под твой iPhone 8
-        }
-        return 0
+    // Вычисляем реальную физическую высоту экрана (1334 / 2 = 667 для iPhone 8)
+    var physicalHeight: CGFloat {
+        return UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
     }
     
     var body: some View {
@@ -103,18 +95,30 @@ struct ContentView: View {
                     nextLesson: getNextLesson()
                 )
                 
-                List {
-                    ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                        Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
+                // ЗАМЕНА LIST НА SCROLLVIEW
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                            
+                            Text(day.dayName)
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 16)
+                                .padding(.bottom, 4)
+                            
                             ForEach(day.lessons) { lesson in
                                 LessonRowView(lesson: lesson)
+                                    .padding(.horizontal, 16)
                             }
                         }
                     }
+                    .padding(.bottom, 20)
                 }
-                .listStyle(.insetGrouped)
-                // ПРИМЕНЯЕМ МАГИЧЕСКИЙ ОТСТУП ТОЛЬКО ДЛЯ ТВОЕГО ЭКРАНА
-                .padding(.bottom, magicOffset)
+                .background(Color(UIColor.systemGroupedBackground))
+                // ЖЕСТКО ЗАДАЕМ ВЫСОТУ: берем физическую высоту и вычитаем примерную высоту верхнего блока + навбара
+                .frame(height: physicalHeight - 270)
             }
             .onReceive(timer) { input in
                 self.currentTime = input
@@ -173,7 +177,6 @@ struct ContentView: View {
     }
 }
 
-// 4. Экран редактирования (без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
@@ -223,7 +226,6 @@ struct EditScheduleListView: View {
     }
 }
 
-// 5. Окно редактирования урока (без изменений)
 struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
