@@ -1,5 +1,6 @@
 import SwiftUI
 
+// 1. Верхний блок
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
@@ -52,6 +53,7 @@ struct TopStatusView: View {
     }
 }
 
+// 2. Строка списка
 struct LessonRowView: View {
     let lesson: Lesson
     
@@ -68,24 +70,17 @@ struct LessonRowView: View {
                 .font(.subheadline).foregroundColor(.secondary)
                 .multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
-        .background(Color(UIColor.secondarySystemGroupedBackground))
-        .cornerRadius(12)
+        .padding(.vertical, 4)
     }
 }
 
+// 3. Основной экран (СТАНДАРТНЫЙ И ЧИСТЫЙ)
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     @State private var showingEditSheet = false
-    
-    // Вычисляем реальную физическую высоту экрана (1334 / 2 = 667 для iPhone 8)
-    var physicalHeight: CGFloat {
-        return UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
-    }
     
     var body: some View {
         NavigationView {
@@ -95,30 +90,18 @@ struct ContentView: View {
                     nextLesson: getNextLesson()
                 )
                 
-                // ЗАМЕНА LIST НА SCROLLVIEW
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                            
-                            Text(day.dayName)
-                                .font(.headline)
-                                .foregroundColor(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 16)
-                                .padding(.bottom, 4)
-                            
+                List {
+                    ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                        Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
                             ForEach(day.lessons) { lesson in
                                 LessonRowView(lesson: lesson)
-                                    .padding(.horizontal, 16)
                             }
                         }
                     }
-                    .padding(.bottom, 20)
                 }
-                .background(Color(UIColor.systemGroupedBackground))
-                // ЖЕСТКО ЗАДАЕМ ВЫСОТУ: берем физическую высоту и вычитаем примерную высоту верхнего блока + навбара
-                .frame(height: physicalHeight - 270)
+                .listStyle(.insetGrouped)
+                // Занимает все оставшееся место
+                .frame(maxHeight: .infinity)
             }
             .onReceive(timer) { input in
                 self.currentTime = input
@@ -154,6 +137,8 @@ struct ContentView: View {
             .sheet(isPresented: $showingEditSheet) {
                 EditScheduleListView(store: store)
             }
+            // ВОТ ГЛАВНЫЙ ФИКС: Игнорируем нижнюю безопасную зону
+            .ignoresSafeArea(edges: .bottom)
         }
     }
     
@@ -177,6 +162,7 @@ struct ContentView: View {
     }
 }
 
+// 4. Экран редактирования (без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
@@ -226,6 +212,7 @@ struct EditScheduleListView: View {
     }
 }
 
+// 5. Окно редактирования урока (без изменений)
 struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
