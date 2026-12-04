@@ -9,15 +9,14 @@ struct ContentView: View {
     
     var body: some View {
         NavigationView {
-            // GeometryReader позволяет узнать точные размеры экрана устройства
+            // GeometryReader нужен, чтобы узнать точные размеры экрана, даже если они подменены твиком
             GeometryReader { geometry in
                 VStack(spacing: 0) {
                     
                     // --- ВЕРХНИЙ БЛОК (Время и Следующий урок) ---
-                    VStack(spacing: 15) {
+                    VStack(spacing: 12) {
                         Text(currentTime, style: .time)
-                            // Размер шрифта теперь зависит от ширины экрана,
-                            // но ограничен разумными пределами (40...70)
+                            // Размер шрифта зависит от ширины экрана (подстраивается под XR-разрешение)
                             .font(.system(
                                 size: min(max(geometry.size.width * 0.15, 40), 70),
                                 weight: .bold,
@@ -51,7 +50,7 @@ struct ContentView: View {
                             }
                             .padding(.vertical, 15)
                             .padding(.horizontal)
-                            .frame(maxWidth: .infinity) // Растягиваем карточку на всю ширину
+                            .frame(maxWidth: .infinity)
                             .background(Color.blue.opacity(0.15))
                             .cornerRadius(16)
                             .padding(.horizontal, 16)
@@ -60,12 +59,12 @@ struct ContentView: View {
                                 .font(.title2)
                                 .padding(.vertical, 20)
                                 .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity) // Центрируем на всю ширину
+                                .frame(maxWidth: .infinity)
                         }
                     }
+                    // УБРАНО: .frame(maxHeight: geometry.size.height * 0.45)
+                    // Теперь верхний блок занимает ровно столько места, сколько нужно контенту
                     .padding(.bottom, 10)
-                    // Верхний блок занимает ровно столько места, сколько нужно, но не более 45% экрана
-                    .frame(maxHeight: geometry.size.height * 0.45)
                     
                     // --- НИЖНИЙ БЛОК (Список) ---
                     List {
@@ -97,7 +96,7 @@ struct ContentView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
-                    // Занимаем всё оставшееся пространство экрана
+                    // ЗАНИМАЕТ ВСЁ ОСТАВШЕЕСЯ ПРОСТРАНСТВО
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .onReceive(timer) { input in
@@ -139,9 +138,6 @@ struct ContentView: View {
                 EditScheduleListView(store: store)
             }
         }
-        // Если хотите полностью убрать Safe Area (чтобы контент заходил под "челку" и нижний индикатор)
-        // раскомментируйте следующую строку:
-        // .ignoresSafeArea()
     }
     
     func getNextLesson() -> Lesson? {
@@ -161,96 +157,5 @@ struct ContentView: View {
             }
         }
         return nil
-    }
-}
-
-// Экран редактирования и окно редактирования урока оставляем БЕЗ ИЗМЕНЕНИЙ (они и так адаптивные)
-struct EditScheduleListView: View {
-    @ObservedObject var store: ScheduleStore
-    @Environment(\.dismiss) var dismiss
-    
-    @State private var editingLesson: Lesson?
-    @State private var editingDayIndex: Int = 0
-    @State private var editingLessonIndex: Int = 0
-    
-    var body: some View {
-        NavigationView {
-            List {
-                ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                    Section(header: Text(day.dayName)) {
-                        ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading) {
-                                    Text(lesson.name)
-                                        .font(.headline)
-                                        .minimumScaleFactor(0.8)
-                                    Text("\(lesson.startTime) - \(lesson.endTime) | \(lesson.room)")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.gray.opacity(0.5))
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                editingLesson = lesson
-                                editingDayIndex = dayIndex
-                                editingLessonIndex = lessonIndex
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Редактирование")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Готово") { dismiss() }
-                }
-            }
-            .sheet(item: $editingLesson) { lesson in
-                EditSingleLessonView(lesson: lesson) { updatedLesson in
-                    store.updateLesson(dayIndex: editingDayIndex, lessonIndex: editingLessonIndex, newLesson: updatedLesson)
-                    editingLesson = nil
-                }
-            }
-        }
-    }
-}
-
-struct EditSingleLessonView: View {
-    @Environment(\.dismiss) var dismiss
-    @State var lesson: Lesson
-    var onSave: (Lesson) -> Void
-    
-    var body: some View {
-        NavigationView {
-            Form {
-                Section(header: Text("Название предмета")) {
-                    TextField("Предмет", text: $lesson.name)
-                }
-                Section(header: Text("Кабинет")) {
-                    TextField("Кабинет", text: $lesson.room)
-                }
-                Section(header: Text("Время")) {
-                    TextField("Начало (08:05)", text: $lesson.startTime)
-                        .keyboardType(.numbersAndPunctuation)
-                    TextField("Конец (08:45)", text: $lesson.endTime)
-                        .keyboardType(.numbersAndPunctuation)
-                }
-            }
-            .navigationTitle("Изменить урок")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarItems(
-                leading: Button("Отмена") { dismiss() },
-                trailing: Button("Сохранить") {
-                    onSave(lesson)
-                    dismiss()
-                }
-            )
-        }
     }
 }
