@@ -1,5 +1,92 @@
 import SwiftUI
 
+// 1. Выносим верхний блок в отдельную структуру
+struct TopStatusView: View {
+    let currentTime: Date
+    let nextLesson: Lesson?
+    let screenWidth: CGFloat
+    
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(currentTime, style: .time)
+                .font(.system(
+                    size: min(max(screenWidth * 0.15, 40), 70),
+                    weight: .bold,
+                    design: .rounded
+                ))
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .padding(.top, 10)
+            
+            if let nextLesson = nextLesson {
+                VStack(spacing: 8) {
+                    Text("Следующий урок:")
+                        .font(.headline)
+                        .foregroundColor(.gray)
+                    
+                    Text(nextLesson.name)
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.7)
+                    
+                    HStack(spacing: 12) {
+                        Label("\(nextLesson.startTime) - \(nextLesson.endTime)", systemImage: "clock")
+                        if !nextLesson.room.isEmpty {
+                            Label("\(nextLesson.room)", systemImage: "door.left.hand.open")
+                        }
+                    }
+                    .font(.subheadline)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                }
+                .padding(.vertical, 15)
+                .padding(.horizontal)
+                .frame(maxWidth: .infinity)
+                .background(Color.blue.opacity(0.15))
+                .cornerRadius(16)
+                .padding(.horizontal, 16)
+            } else {
+                Text("Уроков больше нет 🎉")
+                    .font(.title2)
+                    .padding(.vertical, 20)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.bottom, 10)
+    }
+}
+
+// 2. Выносим строку списка в отдельную структуру
+struct LessonRowView: View {
+    let lesson: Lesson
+    
+    var body: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(lesson.name)
+                    .font(.headline)
+                    .minimumScaleFactor(0.8)
+                if !lesson.room.isEmpty {
+                    Text("Каб: \(lesson.room)")
+                        .font(.subheadline)
+                        .foregroundColor(.gray)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            Spacer()
+            Text("\(lesson.startTime)\n\(lesson.endTime)")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// 3. Основной ContentView теперь выглядит очень просто
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
@@ -9,94 +96,24 @@ struct ContentView: View {
     
     var body: some View {
         NavigationView {
-            // GeometryReader нужен, чтобы узнать точные размеры экрана, даже если они подменены твиком
             GeometryReader { geometry in
                 VStack(spacing: 0) {
+                    TopStatusView(
+                        currentTime: currentTime,
+                        nextLesson: getNextLesson(),
+                        screenWidth: geometry.size.width
+                    )
                     
-                    // --- ВЕРХНИЙ БЛОК (Время и Следующий урок) ---
-                    VStack(spacing: 12) {
-                        Text(currentTime, style: .time)
-                            // Размер шрифта зависит от ширины экрана (подстраивается под XR-разрешение)
-                            .font(.system(
-                                size: min(max(geometry.size.width * 0.15, 40), 70),
-                                weight: .bold,
-                                design: .rounded
-                            ))
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                            .padding(.top, 10)
-                        
-                        if let nextLesson = getNextLesson() {
-                            VStack(spacing: 8) {
-                                Text("Следующий урок:")
-                                    .font(.headline)
-                                    .foregroundColor(.gray)
-                                
-                                Text(nextLesson.name)
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .multilineTextAlignment(.center)
-                                    .minimumScaleFactor(0.7)
-                                
-                                HStack(spacing: 12) {
-                                    Label("\(nextLesson.startTime) - \(nextLesson.endTime)", systemImage: "clock")
-                                    if !nextLesson.room.isEmpty {
-                                        Label("\(nextLesson.room)", systemImage: "door.left.hand.open")
-                                    }
-                                }
-                                .font(.subheadline)
-                                .minimumScaleFactor(0.7)
-                                .multilineTextAlignment(.center)
-                            }
-                            .padding(.vertical, 15)
-                            .padding(.horizontal)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.blue.opacity(0.15))
-                            .cornerRadius(16)
-                            .padding(.horizontal, 16)
-                        } else {
-                            Text("Уроков больше нет 🎉")
-                                .font(.title2)
-                                .padding(.vertical, 20)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    // УБРАНО: .frame(maxHeight: geometry.size.height * 0.45)
-                    // Теперь верхний блок занимает ровно столько места, сколько нужно контенту
-                    .padding(.bottom, 10)
-                    
-                    // --- НИЖНИЙ БЛОК (Список) ---
                     List {
                         ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
                             Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
                                 ForEach(day.lessons) { lesson in
-                                    HStack(alignment: .top) {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(lesson.name)
-                                                .font(.headline)
-                                                .minimumScaleFactor(0.8)
-                                            if !lesson.room.isEmpty {
-                                                Text("Каб: \(lesson.room)")
-                                                    .font(.subheadline)
-                                                    .foregroundColor(.gray)
-                                                    .minimumScaleFactor(0.8)
-                                            }
-                                        }
-                                        Spacer()
-                                        Text("\(lesson.startTime)\n\(lesson.endTime)")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                            .multilineTextAlignment(.trailing)
-                                            .fixedSize(horizontal: true, vertical: false)
-                                    }
-                                    .padding(.vertical, 4)
+                                    LessonRowView(lesson: lesson)
                                 }
                             }
                         }
                     }
                     .listStyle(.insetGrouped)
-                    // ЗАНИМАЕТ ВСЁ ОСТАВШЕЕСЯ ПРОСТРАНСТВО
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .onReceive(timer) { input in
@@ -124,7 +141,6 @@ struct ContentView: View {
                         Button(action: { showingEditSheet = true }) {
                             Image(systemName: "pencil.circle").font(.title3)
                         }
-                        
                         Button(action: {
                             store.schedules = ["6.3": defaultSchedule63]
                             store.save()
@@ -158,4 +174,9 @@ struct ContentView: View {
         }
         return nil
     }
+}
+
+// Экран редактирования оставляем как был (он легкий)
+struct EditScheduleListView: View {
+    // ... (код без изменений)
 }
