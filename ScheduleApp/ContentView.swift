@@ -86,7 +86,7 @@ struct LessonRowView: View {
     }
 }
 
-// 3. Основной ContentView теперь выглядит очень просто
+// 3. Основной ContentView
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
@@ -176,7 +176,94 @@ struct ContentView: View {
     }
 }
 
-// Экран редактирования оставляем как был (он легкий)
+// 4. Экран редактирования всего списка
 struct EditScheduleListView: View {
-    // ... (код без изменений)
+    @ObservedObject var store: ScheduleStore
+    @Environment(\.dismiss) var dismiss
+    
+    @State private var editingLesson: Lesson?
+    @State private var editingDayIndex: Int = 0
+    @State private var editingLessonIndex: Int = 0
+    
+    var body: some View {
+        NavigationView {
+            List {
+                ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                    Section(header: Text(day.dayName)) {
+                        ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading) {
+                                    Text(lesson.name)
+                                        .font(.headline)
+                                        .minimumScaleFactor(0.8)
+                                    Text("\(lesson.startTime) - \(lesson.endTime) | \(lesson.room)")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray.opacity(0.5))
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                editingLesson = lesson
+                                editingDayIndex = dayIndex
+                                editingLessonIndex = lessonIndex
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Редактирование")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Готово") { dismiss() }
+                }
+            }
+            .sheet(item: $editingLesson) { lesson in
+                EditSingleLessonView(lesson: lesson) { updatedLesson in
+                    store.updateLesson(dayIndex: editingDayIndex, lessonIndex: editingLessonIndex, newLesson: updatedLesson)
+                    editingLesson = nil
+                }
+            }
+        }
+    }
+}
+
+// 5. Окно редактирования одного урока
+struct EditSingleLessonView: View {
+    @Environment(\.dismiss) var dismiss
+    @State var lesson: Lesson
+    var onSave: (Lesson) -> Void
+    
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(header: Text("Название предмета")) {
+                    TextField("Предмет", text: $lesson.name)
+                }
+                Section(header: Text("Кабинет")) {
+                    TextField("Кабинет", text: $lesson.room)
+                }
+                Section(header: Text("Время")) {
+                    TextField("Начало (08:05)", text: $lesson.startTime)
+                        .keyboardType(.numbersAndPunctuation)
+                    TextField("Конец (08:45)", text: $lesson.endTime)
+                        .keyboardType(.numbersAndPunctuation)
+                }
+            }
+            .navigationTitle("Изменить урок")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarItems(
+                leading: Button("Отмена") { dismiss() },
+                trailing: Button("Сохранить") {
+                    onSave(lesson)
+                    dismiss()
+                }
+            )
+        }
+    }
 }
