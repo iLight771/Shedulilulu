@@ -58,7 +58,7 @@ struct TopStatusView: View {
     }
 }
 
-// 2. Строка списка
+// 2. Строка списка (как карточка)
 struct LessonRowView: View {
     let lesson: Lesson
     
@@ -67,6 +67,7 @@ struct LessonRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.name)
                     .font(.headline)
+                    .foregroundColor(.primary)
                     .minimumScaleFactor(0.8)
                 if !lesson.room.isEmpty {
                     Text("Каб: \(lesson.room)")
@@ -82,7 +83,10 @@ struct LessonRowView: View {
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .background(Color(UIColor.secondarySystemGroupedBackground)) // Серый фон карточки
+        .cornerRadius(12)
     }
 }
 
@@ -96,25 +100,43 @@ struct ContentView: View {
     
     var body: some View {
         NavigationView {
+            // Используем GeometryReader для 100% контроля над размерами
             GeometryReader { geometry in
                 VStack(spacing: 0) {
+                    
+                    // Верхний блок (занимает нужное место)
                     TopStatusView(
                         currentTime: currentTime,
                         nextLesson: getNextLesson(),
                         screenWidth: geometry.size.width
                     )
                     
-                    List {
-                        ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                            Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
+                    // СПИСОК: Заменен List на ScrollView + LazyVStack
+                    ScrollView {
+                        LazyVStack(spacing: 8) {
+                            ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                                
+                                // Заголовок дня
+                                Text(day.dayName)
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 16)
+                                    .padding(.bottom, 4)
+                                
+                                // Карточки уроков
                                 ForEach(day.lessons) { lesson in
                                     LessonRowView(lesson: lesson)
+                                        .padding(.horizontal, 16)
                                 }
                             }
                         }
+                        .padding(.bottom, 20) // Отступ в самом низу
                     }
-                    .listStyle(.insetGrouped)
+                    // КРИТИЧЕСКИ ВАЖНО: Заставляем ScrollView занять ВСЁ оставшееся место
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(UIColor.systemGroupedBackground)) // Темный фон под карточками
                 }
                 .onReceive(timer) { input in
                     self.currentTime = input
@@ -153,7 +175,7 @@ struct ContentView: View {
             .sheet(isPresented: $showingEditSheet) {
                 EditScheduleListView(store: store)
             }
-            // ВОТ ЭТА СТРОКА РАСТЯГИВАЕТ ВСЁ ДО НИЗА ЭКРАНА
+            // Игнорируем нижнюю безопасную зону, чтобы контент был до самого низа
             .ignoresSafeArea(edges: .bottom)
         }
     }
