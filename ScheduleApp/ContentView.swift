@@ -15,8 +15,11 @@ struct ContentView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 20) {
                         Text(currentTime, style: .time)
-                            .font(.system(size: 60, weight: .bold, design: .rounded))
+                            // АДАПТИВНОСТЬ: Размер шрифта зависит от ширины экрана
+                            .font(.system(size: min(UIScreen.main.bounds.width * 0.15, 60), weight: .bold, design: .rounded))
                             .padding(.top, 10)
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
                         
                         if let nextLesson = getNextLesson() {
                             VStack(spacing: 10) {
@@ -28,6 +31,7 @@ struct ContentView: View {
                                     .font(.title)
                                     .fontWeight(.bold)
                                     .multilineTextAlignment(.center)
+                                    .minimumScaleFactor(0.7) // Чтобы длинные названия влезали
                                 
                                 HStack(spacing: 15) {
                                     Label("\(nextLesson.startTime) - \(nextLesson.endTime)", systemImage: "clock")
@@ -36,8 +40,11 @@ struct ContentView: View {
                                     }
                                 }
                                 .font(.title3)
+                                .minimumScaleFactor(0.7)
+                                .multilineTextAlignment(.center)
                             }
                             .padding(.vertical, 20)
+                            .padding(.horizontal) // Добавлено для отступов по бокам
                             .frame(maxWidth: .infinity)
                             .background(Color.blue.opacity(0.15))
                             .cornerRadius(20)
@@ -46,22 +53,29 @@ struct ContentView: View {
                             Text("Уроков больше нет 🎉")
                                 .font(.title2)
                                 .padding(.vertical, 30)
+                                .multilineTextAlignment(.center)
                         }
                     }
                     .padding(.bottom, 10)
                 }
-                .frame(maxHeight: 300)
+                // АДАПТИВНОСТЬ: Верхний блок не занимает больше 40% высоты экрана
+                .frame(maxHeight: UIScreen.main.bounds.height * 0.4)
                 
                 // --- НИЖНИЙ БЛОК (Список уроков только для просмотра) ---
                 List {
                     ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
                         Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
                             ForEach(day.lessons) { lesson in
-                                HStack {
+                                HStack(alignment: .top) { // Выравнивание по верху для длинных строк
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(lesson.name).font(.headline)
+                                        Text(lesson.name)
+                                            .font(.headline)
+                                            .minimumScaleFactor(0.8) // Сжимаем шрифт на узких экранах
                                         if !lesson.room.isEmpty {
-                                            Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray)
+                                            Text("Каб: \(lesson.room)")
+                                                .font(.subheadline)
+                                                .foregroundColor(.gray)
+                                                .minimumScaleFactor(0.8)
                                         }
                                     }
                                     Spacer()
@@ -69,6 +83,7 @@ struct ContentView: View {
                                         .font(.subheadline)
                                         .foregroundColor(.secondary)
                                         .multilineTextAlignment(.trailing)
+                                        .fixedSize(horizontal: true, vertical: false) // Время не должно переноситься некрасиво
                                 }
                                 .padding(.vertical, 4)
                             }
@@ -93,6 +108,8 @@ struct ContentView: View {
                             Image(systemName: "person.3")
                             Text(store.selectedClass)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     }
                 }
                 // Справа — кнопка редактирования и сброса
@@ -158,12 +175,16 @@ struct EditScheduleListView: View {
                 ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
                     Section(header: Text(day.dayName)) {
                         ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
-                            HStack {
+                            HStack(alignment: .top) {
                                 VStack(alignment: .leading) {
-                                    Text(lesson.name).font(.headline)
+                                    Text(lesson.name)
+                                        .font(.headline)
+                                        .minimumScaleFactor(0.8)
                                     Text("\(lesson.startTime) - \(lesson.endTime) | \(lesson.room)")
                                         .font(.caption)
                                         .foregroundColor(.gray)
+                                        .lineLimit(1) // Обрезаем, если не влезает
+                                        .minimumScaleFactor(0.8)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right")
@@ -213,7 +234,9 @@ struct EditSingleLessonView: View {
                 }
                 Section(header: Text("Время")) {
                     TextField("Начало (08:05)", text: $lesson.startTime)
+                        .keyboardType(.numbersAndPunctuation) // Удобная клавиатура для ввода времени
                     TextField("Конец (08:45)", text: $lesson.endTime)
+                        .keyboardType(.numbersAndPunctuation)
                 }
             }
             .navigationTitle("Изменить урок")
