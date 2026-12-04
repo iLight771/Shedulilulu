@@ -4,16 +4,12 @@ import SwiftUI
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
-    let screenWidth: CGFloat
     
     var body: some View {
         VStack(spacing: 12) {
             Text(currentTime, style: .time)
-                .font(.system(
-                    size: min(max(screenWidth * 0.15, 40), 70),
-                    weight: .bold,
-                    design: .rounded
-                ))
+                // Фиксированный размер, не зависит от ширины
+                .font(.system(size: 60, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .padding(.top, 10)
@@ -58,7 +54,7 @@ struct TopStatusView: View {
     }
 }
 
-// 2. Строка списка (как карточка)
+// 2. Строка списка
 struct LessonRowView: View {
     let lesson: Lesson
     
@@ -67,7 +63,6 @@ struct LessonRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.name)
                     .font(.headline)
-                    .foregroundColor(.primary)
                     .minimumScaleFactor(0.8)
                 if !lesson.room.isEmpty {
                     Text("Каб: \(lesson.room)")
@@ -83,10 +78,7 @@ struct LessonRowView: View {
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
-        .background(Color(UIColor.secondarySystemGroupedBackground)) // Серый фон карточки
-        .cornerRadius(12)
+        .padding(.vertical, 4)
     }
 }
 
@@ -100,47 +92,28 @@ struct ContentView: View {
     
     var body: some View {
         NavigationView {
-            // Используем GeometryReader для 100% контроля над размерами
-            GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    
-                    // Верхний блок (занимает нужное место)
-                    TopStatusView(
-                        currentTime: currentTime,
-                        nextLesson: getNextLesson(),
-                        screenWidth: geometry.size.width
-                    )
-                    
-                    // СПИСОК: Заменен List на ScrollView + LazyVStack
-                    ScrollView {
-                        LazyVStack(spacing: 8) {
-                            ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                                
-                                // Заголовок дня
-                                Text(day.dayName)
-                                    .font(.headline)
-                                    .foregroundColor(.primary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 16)
-                                    .padding(.top, 16)
-                                    .padding(.bottom, 4)
-                                
-                                // Карточки уроков
-                                ForEach(day.lessons) { lesson in
-                                    LessonRowView(lesson: lesson)
-                                        .padding(.horizontal, 16)
-                                }
+            VStack(spacing: 0) {
+                TopStatusView(
+                    currentTime: currentTime,
+                    nextLesson: getNextLesson()
+                )
+                
+                // ИСПОЛЬЗУЕМ List, НО С ЖЕСТКИМ РАЗМЕРОМ
+                List {
+                    ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                        Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
+                            ForEach(day.lessons) { lesson in
+                                LessonRowView(lesson: lesson)
                             }
                         }
-                        .padding(.bottom, 20) // Отступ в самом низу
                     }
-                    // КРИТИЧЕСКИ ВАЖНО: Заставляем ScrollView занять ВСЁ оставшееся место
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(UIColor.systemGroupedBackground)) // Темный фон под карточками
                 }
-                .onReceive(timer) { input in
-                    self.currentTime = input
-                }
+                .listStyle(.insetGrouped)
+                // ВОТ ГЛАВНЫЙ ФИКС: Задаем высоту списка, равную высоте экрана минус верхний блок
+                .frame(height: UIScreen.main.bounds.height - 250) // 250 - примерная высота верхнего блока
+            }
+            .onReceive(timer) { input in
+                self.currentTime = input
             }
             .navigationTitle("Расписание \(store.selectedClass)")
             .navigationBarTitleDisplayMode(.inline)
@@ -175,8 +148,6 @@ struct ContentView: View {
             .sheet(isPresented: $showingEditSheet) {
                 EditScheduleListView(store: store)
             }
-            // Игнорируем нижнюю безопасную зону, чтобы контент был до самого низа
-            .ignoresSafeArea(edges: .bottom)
         }
     }
     
@@ -200,11 +171,10 @@ struct ContentView: View {
     }
 }
 
-// 4. Экран редактирования
+// 4. Экран редактирования (оставляем без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
-    
     @State private var editingLesson: Lesson?
     @State private var editingDayIndex: Int = 0
     @State private var editingLessonIndex: Int = 0
@@ -217,18 +187,12 @@ struct EditScheduleListView: View {
                         ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
                             HStack(alignment: .top) {
                                 VStack(alignment: .leading) {
-                                    Text(lesson.name)
-                                        .font(.headline)
-                                        .minimumScaleFactor(0.8)
+                                    Text(lesson.name).font(.headline)
                                     Text("\(lesson.startTime) - \(lesson.endTime) | \(lesson.room)")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
+                                        .font(.caption).foregroundColor(.gray)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.gray.opacity(0.5))
+                                Image(systemName: "chevron.right").foregroundColor(.gray.opacity(0.5))
                             }
                             .contentShape(Rectangle())
                             .onTapGesture {
@@ -274,9 +238,7 @@ struct EditSingleLessonView: View {
                 }
                 Section(header: Text("Время")) {
                     TextField("Начало (08:05)", text: $lesson.startTime)
-                        .keyboardType(.numbersAndPunctuation)
                     TextField("Конец (08:45)", text: $lesson.endTime)
-                        .keyboardType(.numbersAndPunctuation)
                 }
             }
             .navigationTitle("Изменить урок")
