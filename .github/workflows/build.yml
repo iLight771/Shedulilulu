@@ -34,9 +34,12 @@ jobs:
     - name: Create IPA
       run: |
         mkdir -p $RUNNER_TEMP/Payload
-        cp -r $RUNNER_TEMP/ScheduleApp.xcarchive/Products/Applications/ScheduleApp.app $RUNNER_TEMP/Payload/
+        # Ищем .app файл внутри архива и копируем его
+        find $RUNNER_TEMP/ScheduleApp.xcarchive/Products/Applications -name "*.app" -exec cp -r {} $RUNNER_TEMP/Payload/ \;
         cd $RUNNER_TEMP
         zip -r ScheduleApp.ipa Payload/
+        # Проверяем, создался ли файл
+        ls -la ScheduleApp.ipa
 
     - name: Upload IPA Artifact
       uses: actions/upload-artifact@v4
