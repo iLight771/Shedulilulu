@@ -82,15 +82,17 @@ struct ContentView: View {
     
     @State private var showingEditSheet = false
     
-    // ВОТ ОНО: ФАКТИЧЕСКИЙ РАЗМЕР ОКНА (игнорирует твик разрешения)
-    var windowSize: CGSize {
-        // Получаем активную сцену (окно), в которой мы находимся
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            return window.bounds.size // Фактический размер окна
+    // ХИТРОСТЬ: Вычисляем разницу между виртуальным и физическим экраном
+    var magicOffset: CGFloat {
+        let virtualHeight = UIScreen.main.bounds.height
+        let physicalHeight = UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
+        
+        // Если разница большая (как на iPhone 8 с твиком XR) — возвращаем фиксированный отступ
+        // Если разница маленькая (обычный iPhone) — возвращаем 0, чтобы ничего не ломать
+        if virtualHeight - physicalHeight > 50 {
+            return 280 // Подобрано под твой iPhone 8
         }
-        // Если по какой-то причине не удалось получить окно, возвращаем размер экрана
-        return UIScreen.main.bounds.size
+        return 0
     }
     
     var body: some View {
@@ -111,9 +113,8 @@ struct ContentView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
-                // ЖЕСТКО ЗАДАЕМ ВЫСОТУ НА ОСНОВЕ ФАКТИЧЕСКОГО ОКНА
-                // Вычитаем примерную высоту верхнего блока и навигации
-                .frame(height: max(windowSize.height - 280, 200))
+                // ПРИМЕНЯЕМ МАГИЧЕСКИЙ ОТСТУП ТОЛЬКО ДЛЯ ТВОЕГО ЭКРАНА
+                .padding(.bottom, magicOffset)
             }
             .onReceive(timer) { input in
                 self.currentTime = input
