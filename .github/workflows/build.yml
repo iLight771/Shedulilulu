@@ -1,25 +1,4 @@
-name: Build iOS App
-
-on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: macos-15-intel
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Install XcodeGen
-      run: brew install xcodegen
-
-    - name: Generate Xcode Project
-      run: xcodegen generate
-
-    - name: Build App
+- name: Build App
       run: |
         xcodebuild build \
           -project ScheduleApp.xcodeproj \
@@ -36,10 +15,3 @@ jobs:
         mkdir -p Payload
         cp -r build/Build/Products/Debug-iphoneos/*.app Payload/
         zip -r ScheduleApp.ipa Payload/
-        ls -lh ScheduleApp.ipa
-
-    - name: Upload IPA Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ScheduleApp
-        path: ScheduleApp.ipa
