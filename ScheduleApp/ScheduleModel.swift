@@ -14,7 +14,6 @@ struct DaySchedule: Identifiable, Codable {
     var lessons: [Lesson]
 }
 
-// Класс для хранения всего расписания разных классов
 class ScheduleStore: ObservableObject {
     @Published var selectedClass: String = "6.3"
     @Published var schedules: [String: [DaySchedule]] = [:]
@@ -23,37 +22,31 @@ class ScheduleStore: ObservableObject {
         load()
     }
     
-    // Загрузка из памяти телефона
     func load() {
         if let data = UserDefaults.standard.data(forKey: "saved_schedules"),
            let decoded = try? JSONDecoder().decode([String: [DaySchedule]].self, from: data) {
             self.schedules = decoded
         } else {
-            // Если памяти нет, загружаем дефолтное расписание 6.3
             self.schedules = ["6.3": defaultSchedule63]
         }
     }
     
-    // Сохранение в память
     func save() {
         if let encoded = try? JSONEncoder().encode(schedules) {
             UserDefaults.standard.set(encoded, forKey: "saved_schedules")
         }
     }
     
-    // Получить расписание для текущего класса
     var currentSchedule: [DaySchedule] {
         return schedules[selectedClass] ?? defaultSchedule63
     }
     
-    // Изменить урок
     func updateLesson(dayIndex: Int, lessonIndex: Int, newLesson: Lesson) {
         schedules[selectedClass]?[dayIndex].lessons[lessonIndex] = newLesson
         save()
     }
 }
 
-// Ваше дефолтное расписание (Пн-Пт)
 let defaultSchedule63: [DaySchedule] = [
     DaySchedule(dayName: "Понедельник", lessons: [
         Lesson(name: "География", room: "Б3 6", startTime: "08:05", endTime: "08:45"),
