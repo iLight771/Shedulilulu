@@ -1,6 +1,6 @@
 import SwiftUI
 
-// 1. Выносим верхний блок в отдельную структуру
+// 1. Верхний блок
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
@@ -58,7 +58,7 @@ struct TopStatusView: View {
     }
 }
 
-// 2. Выносим строку списка в отдельную структуру
+// 2. Строка списка
 struct LessonRowView: View {
     let lesson: Lesson
     
@@ -86,7 +86,7 @@ struct LessonRowView: View {
     }
 }
 
-// 3. Основной ContentView
+// 3. Основной экран
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
@@ -153,6 +153,8 @@ struct ContentView: View {
             .sheet(isPresented: $showingEditSheet) {
                 EditScheduleListView(store: store)
             }
+            // ВОТ ЭТА СТРОКА РАСТЯГИВАЕТ ВСЁ ДО НИЗА ЭКРАНА
+            .ignoresSafeArea(edges: .bottom)
         }
     }
     
@@ -176,7 +178,7 @@ struct ContentView: View {
     }
 }
 
-// 4. Экран редактирования всего списка
+// 4. Экран редактирования
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
@@ -233,7 +235,7 @@ struct EditScheduleListView: View {
     }
 }
 
-// 5. Окно редактирования одного урока
+// 5. Окно редактирования урока
 struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
