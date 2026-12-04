@@ -5,57 +5,60 @@ struct ContentView: View {
     @State private var currentTime = Date()
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
-    // Состояние для редактирования урока
-    @State private var editingLesson: Lesson?
-    @State private var editingDayIndex: Int = 0
-    @State private var editingLessonIndex: Int = 0
+    // Состояние для открытия экрана редактирования
+    @State private var showingEditSheet = false
     
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                // Блок с текущим временем и следующим уроком
-                VStack(spacing: 15) {
-                    Text(currentTime, style: .time)
-                        .font(.system(size: 50, weight: .bold))
-                    
-                    if let nextLesson = getNextLesson() {
-                        VStack(spacing: 8) {
-                            Text("Следующий урок:")
-                                .font(.headline)
-                                .foregroundColor(.gray)
-                            Text(nextLesson.name)
-                                .font(.title)
-                                .fontWeight(.bold)
-                            
-                            HStack(spacing: 20) {
-                                Label("\(nextLesson.startTime) - \(nextLesson.endTime)", systemImage: "clock")
-                                if !nextLesson.room.isEmpty {
-                                    Label("\(nextLesson.room)", systemImage: "door.left.hand.open")
+                // --- ВЕРХНИЙ БЛОК (Время и Следующий урок) ---
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 20) {
+                        Text(currentTime, style: .time)
+                            .font(.system(size: 60, weight: .bold, design: .rounded))
+                            .padding(.top, 10)
+                        
+                        if let nextLesson = getNextLesson() {
+                            VStack(spacing: 10) {
+                                Text("Следующий урок:")
+                                    .font(.headline)
+                                    .foregroundColor(.gray)
+                                
+                                Text(nextLesson.name)
+                                    .font(.title)
+                                    .fontWeight(.bold)
+                                    .multilineTextAlignment(.center)
+                                
+                                HStack(spacing: 15) {
+                                    Label("\(nextLesson.startTime) - \(nextLesson.endTime)", systemImage: "clock")
+                                    if !nextLesson.room.isEmpty {
+                                        Label("\(nextLesson.room)", systemImage: "door.left.hand.open")
+                                    }
                                 }
+                                .font(.title3)
                             }
-                            .font(.title3)
-                        }
-                        .padding(.vertical, 20)
-                        .frame(maxWidth: .infinity)
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(15)
-                        .padding(.horizontal)
-                    } else {
-                        Text("Уроков больше нет 🎉")
-                            .font(.title2)
                             .padding(.vertical, 20)
+                            .frame(maxWidth: .infinity)
+                            .background(Color.blue.opacity(0.15))
+                            .cornerRadius(20)
+                            .padding(.horizontal)
+                        } else {
+                            Text("Уроков больше нет 🎉")
+                                .font(.title2)
+                                .padding(.vertical, 30)
+                        }
                     }
+                    .padding(.bottom, 10)
                 }
-                .padding(.top, 20)
-                .padding(.bottom, 10)
+                .frame(maxHeight: 300)
                 
-                // Список всех уроков на сегодня
+                // --- НИЖНИЙ БЛОК (Список уроков только для просмотра) ---
                 List {
                     ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                        Section(header: Text(day.dayName).font(.headline)) {
-                            ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
+                        Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
+                            ForEach(day.lessons) { lesson in
                                 HStack {
-                                    VStack(alignment: .leading) {
+                                    VStack(alignment: .leading, spacing: 4) {
                                         Text(lesson.name).font(.headline)
                                         if !lesson.room.isEmpty {
                                             Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray)
@@ -63,16 +66,11 @@ struct ContentView: View {
                                     }
                                     Spacer()
                                     Text("\(lesson.startTime)\n\(lesson.endTime)")
-                                        .font(.caption)
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
                                         .multilineTextAlignment(.trailing)
                                 }
-                                // Клик по уроку для редактирования
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    editingLesson = lesson
-                                    editingDayIndex = dayIndex
-                                    editingLessonIndex = lessonIndex
-                                }
+                                .padding(.vertical, 4)
                             }
                         }
                     }
@@ -83,13 +81,13 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Расписание \(store.selectedClass)")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Слева — выбор класса
                 ToolbarItem(placement: .navigationBarLeading) {
-                    // Меню выбора класса
                     Menu {
                         Button("6.3", action: { store.selectedClass = "6.3" })
                         Button("6.4", action: { store.selectedClass = "6.4" })
-                        Button("Добавить класс...", action: { /* В будущем можно добавить диалог */ })
                     } label: {
                         HStack {
                             Image(systemName: "person.3")
@@ -97,27 +95,34 @@ struct ContentView: View {
                         }
                     }
                 }
+                // Справа — кнопка редактирования и сброса
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    // Кнопка сброса (на случай если что-то сломали)
-                    Button(action: {
-                        store.schedules = ["6.3": defaultSchedule63]
-                        store.save()
-                    }) {
-                        Image(systemName: "arrow.counterclockwise")
+                    HStack(spacing: 15) {
+                        Button(action: {
+                            showingEditSheet = true
+                        }) {
+                            Image(systemName: "pencil.circle")
+                                .font(.title3)
+                        }
+                        
+                        Button(action: {
+                            // Сброс к дефолтному расписанию
+                            store.schedules = ["6.3": defaultSchedule63]
+                            store.save()
+                        }) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.title3)
+                        }
                     }
                 }
             }
-            // Окно редактирования
-            .sheet(item: $editingLesson) { lesson in
-                EditLessonView(lesson: lesson) { updatedLesson in
-                    store.updateLesson(dayIndex: editingDayIndex, lessonIndex: editingLessonIndex, newLesson: updatedLesson)
-                    editingLesson = nil
-                }
+            // Открытие экрана редактирования
+            .sheet(isPresented: $showingEditSheet) {
+                EditScheduleListView(store: store)
             }
         }
     }
     
-    // Поиск следующего урока для выбранного класса
     func getNextLesson() -> Lesson? {
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: currentTime)
@@ -138,8 +143,61 @@ struct ContentView: View {
     }
 }
 
-// Окно редактирования урока
-struct EditLessonView: View {
+// --- ЭКРАН РЕДАКТИРОВАНИЯ ВСЕГО СПИСКА ---
+struct EditScheduleListView: View {
+    @ObservedObject var store: ScheduleStore
+    @Environment(\.dismiss) var dismiss
+    
+    @State private var editingLesson: Lesson?
+    @State private var editingDayIndex: Int = 0
+    @State private var editingLessonIndex: Int = 0
+    
+    var body: some View {
+        NavigationView {
+            List {
+                ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                    Section(header: Text(day.dayName)) {
+                        ForEach(Array(day.lessons.enumerated()), id: \.element.id) { lessonIndex, lesson in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(lesson.name).font(.headline)
+                                    Text("\(lesson.startTime) - \(lesson.endTime) | \(lesson.room)")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray.opacity(0.5))
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                editingLesson = lesson
+                                editingDayIndex = dayIndex
+                                editingLessonIndex = lessonIndex
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Редактирование")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Готово") { dismiss() }
+                }
+            }
+            .sheet(item: $editingLesson) { lesson in
+                EditSingleLessonView(lesson: lesson) { updatedLesson in
+                    store.updateLesson(dayIndex: editingDayIndex, lessonIndex: editingLessonIndex, newLesson: updatedLesson)
+                    editingLesson = nil
+                }
+            }
+        }
+    }
+}
+
+// --- ОКНО РЕДАКТИРОВАНИЯ ОДНОГО УРОКА ---
+struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
     var onSave: (Lesson) -> Void
@@ -159,6 +217,7 @@ struct EditLessonView: View {
                 }
             }
             .navigationTitle("Изменить урок")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationBarItems(
                 leading: Button("Отмена") { dismiss() },
                 trailing: Button("Сохранить") {
