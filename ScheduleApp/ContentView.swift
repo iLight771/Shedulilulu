@@ -89,9 +89,3 @@ struct ContentView: View {
         return nil
     }
 }
-
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
-    }
-}
