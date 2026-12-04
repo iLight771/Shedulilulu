@@ -1,0 +1,14 @@
+name: ScheduleApp
+options:
+  bundleIdPrefix: com.yourname
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  ScheduleApp:
+    type: application
+    platform: iOS
+    sources: [ScheduleApp]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.scheduleapp
