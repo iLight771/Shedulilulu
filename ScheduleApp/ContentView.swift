@@ -8,7 +8,6 @@ struct TopStatusView: View {
     var body: some View {
         VStack(spacing: 12) {
             Text(currentTime, style: .time)
-                // Фиксированный размер, не зависит от ширины
                 .font(.system(size: 60, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -61,22 +60,15 @@ struct LessonRowView: View {
     var body: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(lesson.name)
-                    .font(.headline)
-                    .minimumScaleFactor(0.8)
+                Text(lesson.name).font(.headline).minimumScaleFactor(0.8)
                 if !lesson.room.isEmpty {
-                    Text("Каб: \(lesson.room)")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
-                        .minimumScaleFactor(0.8)
+                    Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray).minimumScaleFactor(0.8)
                 }
             }
             Spacer()
             Text("\(lesson.startTime)\n\(lesson.endTime)")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: true, vertical: false)
+                .font(.subheadline).foregroundColor(.secondary)
+                .multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
         }
         .padding(.vertical, 4)
     }
@@ -90,6 +82,17 @@ struct ContentView: View {
     
     @State private var showingEditSheet = false
     
+    // ВОТ ОНО: ФАКТИЧЕСКИЙ РАЗМЕР ОКНА (игнорирует твик разрешения)
+    var windowSize: CGSize {
+        // Получаем активную сцену (окно), в которой мы находимся
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            return window.bounds.size // Фактический размер окна
+        }
+        // Если по какой-то причине не удалось получить окно, возвращаем размер экрана
+        return UIScreen.main.bounds.size
+    }
+    
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
@@ -98,7 +101,6 @@ struct ContentView: View {
                     nextLesson: getNextLesson()
                 )
                 
-                // ИСПОЛЬЗУЕМ List, НО С ЖЕСТКИМ РАЗМЕРОМ
                 List {
                     ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
                         Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
@@ -109,8 +111,9 @@ struct ContentView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
-                // ВОТ ГЛАВНЫЙ ФИКС: Задаем высоту списка, равную высоте экрана минус верхний блок
-                .frame(height: UIScreen.main.bounds.height - 250) // 250 - примерная высота верхнего блока
+                // ЖЕСТКО ЗАДАЕМ ВЫСОТУ НА ОСНОВЕ ФАКТИЧЕСКОГО ОКНА
+                // Вычитаем примерную высоту верхнего блока и навигации
+                .frame(height: max(windowSize.height - 280, 200))
             }
             .onReceive(timer) { input in
                 self.currentTime = input
@@ -127,8 +130,6 @@ struct ContentView: View {
                             Image(systemName: "person.3")
                             Text(store.selectedClass)
                         }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -171,7 +172,7 @@ struct ContentView: View {
     }
 }
 
-// 4. Экран редактирования (оставляем без изменений)
+// 4. Экран редактирования (без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
@@ -221,7 +222,7 @@ struct EditScheduleListView: View {
     }
 }
 
-// 5. Окно редактирования урока
+// 5. Окно редактирования урока (без изменений)
 struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
@@ -230,12 +231,8 @@ struct EditSingleLessonView: View {
     var body: some View {
         NavigationView {
             Form {
-                Section(header: Text("Название предмета")) {
-                    TextField("Предмет", text: $lesson.name)
-                }
-                Section(header: Text("Кабинет")) {
-                    TextField("Кабинет", text: $lesson.room)
-                }
+                Section(header: Text("Название предмета")) { TextField("Предмет", text: $lesson.name) }
+                Section(header: Text("Кабинет")) { TextField("Кабинет", text: $lesson.room) }
                 Section(header: Text("Время")) {
                     TextField("Начало (08:05)", text: $lesson.startTime)
                     TextField("Конец (08:45)", text: $lesson.endTime)
@@ -245,10 +242,7 @@ struct EditSingleLessonView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarItems(
                 leading: Button("Отмена") { dismiss() },
-                trailing: Button("Сохранить") {
-                    onSave(lesson)
-                    dismiss()
-                }
+                trailing: Button("Сохранить") { onSave(lesson); dismiss() }
             )
         }
     }
