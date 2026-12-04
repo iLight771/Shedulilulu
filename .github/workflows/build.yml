@@ -24,7 +24,7 @@ jobs:
         xcodebuild build \
           -project ScheduleApp.xcodeproj \
           -scheme ScheduleApp \
-          -configuration Release \
+          -configuration Debug \
           -sdk iphoneos \
           -derivedDataPath build \
           CODE_SIGN_IDENTITY="" \
@@ -34,7 +34,7 @@ jobs:
     - name: Create IPA
       run: |
         mkdir -p Payload
-        cp -r build/Build/Products/Release-iphoneos/*.app Payload/
+        cp -r build/Build/Products/Debug-iphoneos/*.app Payload/
         zip -r ScheduleApp.ipa Payload/
         ls -lh ScheduleApp.ipa
 
