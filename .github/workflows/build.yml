@@ -21,31 +21,25 @@ jobs:
 
     - name: Build App
       run: |
-        # Собираем приложение сразу в нужную папку, минуя сложный archive
         xcodebuild build \
           -project ScheduleApp.xcodeproj \
           -scheme ScheduleApp \
           -configuration Release \
           -sdk iphoneos \
-          -derivedDataPath $RUNNER_TEMP/build \
+          -derivedDataPath build \
           CODE_SIGN_IDENTITY="" \
           CODE_SIGNING_REQUIRED=NO \
           CODE_SIGNING_ALLOWED=NO
 
     - name: Create IPA
       run: |
-        mkdir -p $RUNNER_TEMP/Payload
-        # Копируем собранный .app в Payload
-        cp -r $RUNNER_TEMP/build/Build/Products/Release-iphoneos/*.app $RUNNER_TEMP/Payload/
-        cd $RUNNER_TEMP
-        # Создаем архив
+        mkdir -p Payload
+        cp -r build/Build/Products/Release-iphoneos/*.app Payload/
         zip -r ScheduleApp.ipa Payload/
-        # Выводим размер файла для проверки
         ls -lh ScheduleApp.ipa
 
     - name: Upload IPA Artifact
       uses: actions/upload-artifact@v4
       with:
         name: ScheduleApp
-        path: $RUNNER_TEMP/ScheduleApp.ipa
-        
+        path: ScheduleApp.ipa
