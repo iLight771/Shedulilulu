@@ -71,53 +71,44 @@ struct ContentView: View {
     @State private var showingEditSheet = false
     @State private var showingScheduleSheet = false
     
-    // Физический размер
-    var physicalSize: CGSize {
-        return UIScreen.main.nativeBounds.size
-    }
-    
     var body: some View {
-        // ZStack с фоном на весь физический экран
-        ZStack(alignment: .top) {
-            Color.black.ignoresSafeArea(.all)
-            
-            // Основной контент
-            VStack(spacing: 0) {
-                TopStatusView(
-                    currentTime: currentTime,
-                    nextLesson: getNextLesson(),
-                    selectedClass: store.selectedClass,
-                    onSelectClass: { store.selectedClass = $0 },
-                    onEdit: { showingEditSheet = true },
-                    onReset: {
-                        store.schedules = ["6.3": defaultSchedule63]
-                        store.save()
+        // Используем GeometryReader для 100% контроля фона
+        GeometryReader { geometry in
+            ZStack(alignment: .bottom) {
+                // Фон на весь экран (игнорирует Safe Area)
+                Color.black
+                    .ignoresSafeArea(.all)
+                
+                // Контент (ограничен Safe Area, чтобы не улетать за края)
+                VStack(spacing: 0) {
+                    TopStatusView(
+                        currentTime: currentTime,
+                        nextLesson: getNextLesson(),
+                        selectedClass: store.selectedClass,
+                        onSelectClass: { store.selectedClass = $0 },
+                        onEdit: { showingEditSheet = true },
+                        onReset: {
+                            store.schedules = ["6.3": defaultSchedule63]
+                            store.save()
+                        }
+                    )
+                    
+                    Spacer()
+                    
+                    Button(action: { showingScheduleSheet = true }) {
+                        Label("Открыть расписание", systemImage: "calendar")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(16)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 20)
                     }
-                )
-                
-                Spacer()
-                
-                Button(action: { showingScheduleSheet = true }) {
-                    Label("Открыть расписание", systemImage: "calendar")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(16)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 20)
                 }
             }
-            // Принудительно задаем размер контента (сверху до низу физического экрана)
-            .frame(width: physicalSize.width, height: physicalSize.height)
-            // Отступы сверху (под статус-бар) и снизу (под Home Indicator)
-            .padding(.top, safeAreaTop)
-            .padding(.bottom, safeAreaBottom)
-            .ignoresSafeArea(.all, edges: .all)
         }
-        .frame(width: physicalSize.width, height: physicalSize.height)
-        .ignoresSafeArea(.all, edges: .all)
         .onReceive(timer) { input in
             self.currentTime = input
         }
@@ -127,23 +118,6 @@ struct ContentView: View {
         .sheet(isPresented: $showingScheduleSheet) {
             ScheduleListView(store: store)
         }
-    }
-    
-    // Вычисляем высоту статус-бара и нижней панели
-    var safeAreaTop: CGFloat {
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            return window.safeAreaInsets.top
-        }
-        return 0
-    }
-    
-    var safeAreaBottom: CGFloat {
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            return window.safeAreaInsets.bottom
-        }
-        return 0
     }
     
     func getNextLesson() -> Lesson? {
@@ -164,6 +138,7 @@ struct ContentView: View {
     }
 }
 
+// Экран расписания (без NavigationView, чтобы не было полос)
 struct ScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
