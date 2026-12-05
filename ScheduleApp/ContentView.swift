@@ -9,10 +9,10 @@ struct ContentView: View {
     @State private var showingEditSheet = false
     
     var body: some View {
-        // СТРУКТУРА 1 В 1 КАК В NFC
+        // ТОЧНАЯ СТРУКТУРА NFC
         VStack(spacing: 20) {
             
-            // Шапка (вместо NavigationView)
+            // Шапка
             HStack {
                 Menu {
                     Button("6.3", action: { store.selectedClass = "6.3" })
@@ -72,7 +72,7 @@ struct ContentView: View {
                 Text("Уроков больше нет 🎉").font(.title2).padding(.vertical, 20)
             }
             
-            Spacer() // <--- ПРИЖИМАЕТ КНОПКИ ВНИЗ, КАК В NFC
+            Spacer()
             
             // Кнопки
             VStack(spacing: 15) {
@@ -115,7 +115,7 @@ struct ContentView: View {
     }
 }
 
-// Экран расписания (открывается по кнопке)
+// Экран расписания
 struct ScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
