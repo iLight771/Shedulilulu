@@ -1,5 +1,6 @@
 import SwiftUI
 
+// 1. Верхний блок (Время и Следующий урок)
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
@@ -52,66 +53,41 @@ struct TopStatusView: View {
     }
 }
 
-struct LessonRowView: View {
-    let lesson: Lesson
-    
-    var body: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(lesson.name).font(.headline).minimumScaleFactor(0.8)
-                if !lesson.room.isEmpty {
-                    Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray).minimumScaleFactor(0.8)
-                }
-            }
-            Spacer()
-            Text("\(lesson.startTime)\n\(lesson.endTime)")
-                .font(.subheadline).foregroundColor(.secondary)
-                .multilineTextAlignment(.trailing).fixedSize(horizontal: true, vertical: false)
-        }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
-        .background(Color(UIColor.secondarySystemGroupedBackground))
-        .cornerRadius(12)
-        .padding(.horizontal, 16)
-    }
-}
-
+// 2. Основной экран
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     @State private var showingEditSheet = false
+    @State private var showingScheduleSheet = false // Состояние для открытия расписания
     
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
+                // Верхний блок
                 TopStatusView(
                     currentTime: currentTime,
                     nextLesson: getNextLesson()
                 )
                 
-                // СПИСОК БЕЗ LIST
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                            Text(day.dayName)
-                                .font(.headline)
-                                .foregroundColor(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 16)
-                                .padding(.bottom, 4)
-                            
-                            ForEach(day.lessons) { lesson in
-                                LessonRowView(lesson: lesson)
-                            }
-                        }
-                    }
-                    .padding(.bottom, 20)
+                // СПЕЙСЕР, КОТОРЫЙ ПРИЖИМАЕТ ВСЁ К НИЗУ (как в NFC)
+                Spacer()
+                
+                // Кнопка "Открыть расписание" внизу
+                Button(action: {
+                    showingScheduleSheet = true
+                }) {
+                    Label("Открыть расписание", systemImage: "calendar")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(16)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 20)
                 }
-                .background(Color(UIColor.systemGroupedBackground))
-                // Без принудительных высот и вычитаний
             }
             .onReceive(timer) { input in
                 self.currentTime = input
@@ -132,9 +108,11 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 15) {
+                        // Карандаш (редактирование)
                         Button(action: { showingEditSheet = true }) {
                             Image(systemName: "pencil.circle").font(.title3)
                         }
+                        // Сброс
                         Button(action: {
                             store.schedules = ["6.3": defaultSchedule63]
                             store.save()
@@ -144,10 +122,14 @@ struct ContentView: View {
                     }
                 }
             }
+            // Экран редактирования (карандаш)
             .sheet(isPresented: $showingEditSheet) {
                 EditScheduleListView(store: store)
             }
-            .ignoresSafeArea(edges: .bottom)
+            // Экран просмотра расписания (кнопка внизу)
+            .sheet(isPresented: $showingScheduleSheet) {
+                ScheduleListView(store: store)
+            }
         }
     }
     
@@ -171,7 +153,47 @@ struct ContentView: View {
     }
 }
 
-// Экраны редактирования (без изменений)
+// 3. НОВЫЙ ЭКРАН: Просмотр расписания (открывается по кнопке)
+struct ScheduleListView: View {
+    @ObservedObject var store: ScheduleStore
+    @Environment(\.dismiss) var dismiss
+    
+    var body: some View {
+        NavigationView {
+            List {
+                ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                    Section(header: Text(day.dayName).font(.headline).foregroundColor(.primary)) {
+                        ForEach(day.lessons) { lesson in
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(lesson.name).font(.headline).minimumScaleFactor(0.8)
+                                    if !lesson.room.isEmpty {
+                                        Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray)
+                                    }
+                                }
+                                Spacer()
+                                Text("\(lesson.startTime)\n\(lesson.endTime)")
+                                    .font(.subheadline).foregroundColor(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Расписание")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Закрыть") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// 4. Экран редактирования (без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
@@ -221,6 +243,7 @@ struct EditScheduleListView: View {
     }
 }
 
+// 5. Окно редактирования урока (без изменений)
 struct EditSingleLessonView: View {
     @Environment(\.dismiss) var dismiss
     @State var lesson: Lesson
