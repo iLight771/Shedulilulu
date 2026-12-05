@@ -1,23 +1,26 @@
 import SwiftUI
 
-struct TopStatusView: View {
-    let currentTime: Date
-    let nextLesson: Lesson?
-    let selectedClass: String
-    let onSelectClass: (String) -> Void
-    let onEdit: () -> Void
-    let onReset: () -> Void
+struct ContentView: View {
+    @StateObject private var store = ScheduleStore()
+    @State private var currentTime = Date()
+    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    
+    @State private var showingEditSheet = false
+    @State private var showingScheduleSheet = false
     
     var body: some View {
-        VStack(spacing: 15) {
+        // СТРУКТУРА 1 В 1 КАК В NFC
+        VStack(spacing: 20) {
+            
+            // Шапка (замена NavigationView)
             HStack {
                 Menu {
-                    Button("6.3", action: { onSelectClass("6.3") })
-                    Button("6.4", action: { onSelectClass("6.4") })
+                    Button("6.3", action: { store.selectedClass = "6.3" })
+                    Button("6.4", action: { store.selectedClass = "6.4" })
                 } label: {
                     HStack {
                         Image(systemName: "person.3")
-                        Text(selectedClass).font(.headline)
+                        Text(store.selectedClass).font(.headline)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -27,18 +30,27 @@ struct TopStatusView: View {
                 
                 Text("Расписание").font(.headline).foregroundColor(.secondary)
                 Spacer()
-                Button(action: onEdit) { Image(systemName: "pencil.circle").font(.title2) }
-                Button(action: onReset) { Image(systemName: "arrow.counterclockwise").font(.title2) }
+                Button(action: { showingEditSheet = true }) {
+                    Image(systemName: "pencil.circle").font(.title2)
+                }
+                Button(action: {
+                    store.schedules = ["6.3": defaultSchedule63]
+                    store.save()
+                }) {
+                    Image(systemName: "arrow.counterclockwise").font(.title2)
+                }
             }
             .padding(.horizontal)
             .padding(.top, 10)
             
+            // Время
             Text(currentTime, style: .time)
                 .font(.system(size: 70, weight: .bold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
             
-            if let nextLesson = nextLesson {
+            // Следующий урок
+            if let nextLesson = getNextLesson() {
                 VStack(spacing: 8) {
                     Text("Следующий урок:").font(.headline).foregroundColor(.gray)
                     Text(nextLesson.name).font(.title2).fontWeight(.bold).multilineTextAlignment(.center)
@@ -59,55 +71,21 @@ struct TopStatusView: View {
             } else {
                 Text("Уроков больше нет 🎉").font(.title2).padding(.vertical, 20)
             }
-        }
-    }
-}
-
-struct ContentView: View {
-    @StateObject private var store = ScheduleStore()
-    @State private var currentTime = Date()
-    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
-    @State private var showingEditSheet = false
-    @State private var showingScheduleSheet = false
-    
-    var body: some View {
-        // Используем GeometryReader для 100% контроля фона
-        GeometryReader { geometry in
-            ZStack(alignment: .bottom) {
-                // Фон на весь экран (игнорирует Safe Area)
-                Color.black
-                    .ignoresSafeArea(.all)
-                
-                // Контент (ограничен Safe Area, чтобы не улетать за края)
-                VStack(spacing: 0) {
-                    TopStatusView(
-                        currentTime: currentTime,
-                        nextLesson: getNextLesson(),
-                        selectedClass: store.selectedClass,
-                        onSelectClass: { store.selectedClass = $0 },
-                        onEdit: { showingEditSheet = true },
-                        onReset: {
-                            store.schedules = ["6.3": defaultSchedule63]
-                            store.save()
-                        }
-                    )
-                    
-                    Spacer()
-                    
-                    Button(action: { showingScheduleSheet = true }) {
-                        Label("Открыть расписание", systemImage: "calendar")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue)
-                            .foregroundColor(.white)
-                            .cornerRadius(16)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 20)
-                    }
+            
+            // СПЕЙСЕР (прижимает кнопку к низу, как в NFC)
+            Spacer()
+            
+            // Кнопки (как в NFC)
+            VStack(spacing: 15) {
+                Button(action: { showingScheduleSheet = true }) {
+                    Label("Открыть расписание", systemImage: "calendar")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.bordered)
+                .tint(.blue)
             }
+            .padding()
         }
         .onReceive(timer) { input in
             self.currentTime = input
@@ -138,61 +116,56 @@ struct ContentView: View {
     }
 }
 
-// Экран расписания (без NavigationView, чтобы не было полос)
+// Экран расписания (внутри sheet, поэтому структура другая, но без NavigationView)
 struct ScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
     
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(UIColor.systemGroupedBackground).ignoresSafeArea()
+        VStack(spacing: 0) {
+            HStack {
+                Text("Расписание").font(.headline)
+                Spacer()
+                Button("Закрыть") { dismiss() }.font(.headline)
+            }
+            .padding()
+            .background(Color(UIColor.secondarySystemBackground))
             
-            VStack(spacing: 0) {
-                HStack {
-                    Text("Расписание").font(.headline)
-                    Spacer()
-                    Button("Закрыть") { dismiss() }.font(.headline)
-                }
-                .padding()
-                .background(Color(UIColor.secondarySystemBackground))
-                
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
-                            Text(day.dayName)
-                                .font(.headline)
-                                .foregroundColor(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 16)
-                                .padding(.bottom, 4)
-                            
-                            ForEach(day.lessons) { lesson in
-                                HStack(alignment: .top) {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(lesson.name).font(.headline)
-                                        if !lesson.room.isEmpty {
-                                            Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray)
-                                        }
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(Array(store.currentSchedule.enumerated()), id: \.element.id) { dayIndex, day in
+                        Text(day.dayName)
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 16)
+                            .padding(.bottom, 4)
+                        
+                        ForEach(day.lessons) { lesson in
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(lesson.name).font(.headline)
+                                    if !lesson.room.isEmpty {
+                                        Text("Каб: \(lesson.room)").font(.subheadline).foregroundColor(.gray)
                                     }
-                                    Spacer()
-                                    Text("\(lesson.startTime)\n\(lesson.endTime)")
-                                        .font(.subheadline).foregroundColor(.secondary)
-                                        .multilineTextAlignment(.trailing)
                                 }
-                                .padding(.vertical, 12)
-                                .padding(.horizontal, 16)
-                                .background(Color(UIColor.secondarySystemGroupedBackground))
-                                .cornerRadius(12)
-                                .padding(.horizontal, 16)
+                                Spacer()
+                                Text("\(lesson.startTime)\n\(lesson.endTime)")
+                                    .font(.subheadline).foregroundColor(.secondary)
+                                    .multilineTextAlignment(.trailing)
                             }
+                            .padding(.vertical, 12)
+                            .padding(.horizontal, 16)
+                            .background(Color(UIColor.secondarySystemGroupedBackground))
+                            .cornerRadius(12)
+                            .padding(.horizontal, 16)
                         }
                     }
-                    .padding(.bottom, 20)
                 }
+                .padding(.bottom, 20)
             }
         }
-        .ignoresSafeArea(.all)
     }
 }
 
