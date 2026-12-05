@@ -19,22 +19,3 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.scheduleapp
         SWIFT_OPTIMIZATION_LEVEL: "-Onone"
         SWIFT_COMPILATION_MODE: "singlefile"
-        INFOPLIST_KEY_CFBundleDisplayName: "Расписание"
-        INFOPLIST_KEY_NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    dependencies:
-      - target: ScheduleWidget
-
-  ScheduleWidget:
-    type: app-extension
-    platform: iOS
-    sources: [ScheduleWidget]
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.scheduleapp.widget
-        SWIFT_OPTIMIZATION_LEVEL: "-Onone"
-        SWIFT_COMPILATION_MODE: "singlefile"
-        INFOPLIST_KEY_CFBundleDisplayName: "Расписание"
-        INFOPLIST_KEY_NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
