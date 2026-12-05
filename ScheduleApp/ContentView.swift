@@ -5,14 +5,14 @@ struct ContentView: View {
     @State private var currentTime = Date()
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
-    @State private var showingEditSheet = false
     @State private var showingScheduleSheet = false
+    @State private var showingEditSheet = false
     
     var body: some View {
         // СТРУКТУРА 1 В 1 КАК В NFC
         VStack(spacing: 20) {
             
-            // Шапка (замена NavigationView)
+            // Шапка (вместо NavigationView)
             HStack {
                 Menu {
                     Button("6.3", action: { store.selectedClass = "6.3" })
@@ -72,10 +72,9 @@ struct ContentView: View {
                 Text("Уроков больше нет 🎉").font(.title2).padding(.vertical, 20)
             }
             
-            // СПЕЙСЕР (прижимает кнопку к низу, как в NFC)
-            Spacer()
+            Spacer() // <--- ПРИЖИМАЕТ КНОПКИ ВНИЗ, КАК В NFC
             
-            // Кнопки (как в NFC)
+            // Кнопки
             VStack(spacing: 15) {
                 Button(action: { showingScheduleSheet = true }) {
                     Label("Открыть расписание", systemImage: "calendar")
@@ -90,11 +89,11 @@ struct ContentView: View {
         .onReceive(timer) { input in
             self.currentTime = input
         }
-        .sheet(isPresented: $showingEditSheet) {
-            EditScheduleListView(store: store)
-        }
         .sheet(isPresented: $showingScheduleSheet) {
             ScheduleListView(store: store)
+        }
+        .sheet(isPresented: $showingEditSheet) {
+            EditScheduleListView(store: store)
         }
     }
     
@@ -116,7 +115,7 @@ struct ContentView: View {
     }
 }
 
-// Экран расписания (внутри sheet, поэтому структура другая, но без NavigationView)
+// Экран расписания (открывается по кнопке)
 struct ScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
