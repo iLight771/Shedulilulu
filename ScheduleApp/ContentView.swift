@@ -1,6 +1,5 @@
 import SwiftUI
 
-// 1. Верхний блок
 struct TopStatusView: View {
     let currentTime: Date
     let nextLesson: Lesson?
@@ -64,7 +63,6 @@ struct TopStatusView: View {
     }
 }
 
-// 2. Основной экран
 struct ContentView: View {
     @StateObject private var store = ScheduleStore()
     @State private var currentTime = Date()
@@ -73,18 +71,17 @@ struct ContentView: View {
     @State private var showingEditSheet = false
     @State private var showingScheduleSheet = false
     
-    // Вычисляем физический отступ снизу
-    var physicalBottomPadding: CGFloat {
-        let virtualHeight = UIScreen.main.bounds.height
-        let physicalHeight = UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
-        // Если виртуальный экран больше физического (твик XR на iPhone 8) - добавляем разницу
-        return max(0, virtualHeight - physicalHeight)
+    // Физический размер
+    var physicalSize: CGSize {
+        return UIScreen.main.nativeBounds.size
     }
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.black.ignoresSafeArea()
+        // ZStack с фоном на весь физический экран
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea(.all)
             
+            // Основной контент
             VStack(spacing: 0) {
                 TopStatusView(
                     currentTime: currentTime,
@@ -109,12 +106,18 @@ struct ContentView: View {
                         .foregroundColor(.white)
                         .cornerRadius(16)
                         .padding(.horizontal, 16)
-                        // Применяем умный отступ
-                        .padding(.bottom, 20 + physicalBottomPadding)
+                        .padding(.bottom, 20)
                 }
             }
+            // Принудительно задаем размер контента (сверху до низу физического экрана)
+            .frame(width: physicalSize.width, height: physicalSize.height)
+            // Отступы сверху (под статус-бар) и снизу (под Home Indicator)
+            .padding(.top, safeAreaTop)
+            .padding(.bottom, safeAreaBottom)
             .ignoresSafeArea(.all, edges: .all)
         }
+        .frame(width: physicalSize.width, height: physicalSize.height)
+        .ignoresSafeArea(.all, edges: .all)
         .onReceive(timer) { input in
             self.currentTime = input
         }
@@ -124,6 +127,23 @@ struct ContentView: View {
         .sheet(isPresented: $showingScheduleSheet) {
             ScheduleListView(store: store)
         }
+    }
+    
+    // Вычисляем высоту статус-бара и нижней панели
+    var safeAreaTop: CGFloat {
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            return window.safeAreaInsets.top
+        }
+        return 0
+    }
+    
+    var safeAreaBottom: CGFloat {
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            return window.safeAreaInsets.bottom
+        }
+        return 0
     }
     
     func getNextLesson() -> Lesson? {
@@ -144,17 +164,9 @@ struct ContentView: View {
     }
 }
 
-// 3. Экран расписания
 struct ScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
-    
-    // Тот же умный отступ для шторки
-    var physicalBottomPadding: CGFloat {
-        let virtualHeight = UIScreen.main.bounds.height
-        let physicalHeight = UIScreen.main.nativeBounds.height / UIScreen.main.nativeScale
-        return max(0, virtualHeight - physicalHeight)
-    }
     
     var body: some View {
         ZStack(alignment: .top) {
@@ -201,16 +213,15 @@ struct ScheduleListView: View {
                             }
                         }
                     }
-                    // Применяем умный отступ в самом низу списка
-                    .padding(.bottom, 20 + physicalBottomPadding)
+                    .padding(.bottom, 20)
                 }
             }
         }
-        .ignoresSafeArea(.all, edges: .all)
+        .ignoresSafeArea(.all)
     }
 }
 
-// 4. Экран редактирования
+// Экран редактирования (без изменений)
 struct EditScheduleListView: View {
     @ObservedObject var store: ScheduleStore
     @Environment(\.dismiss) var dismiss
