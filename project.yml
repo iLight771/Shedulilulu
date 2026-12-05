@@ -4,10 +4,6 @@ options:
   deploymentTarget:
     iOS: "16.0"
 
-configs:
-  Debug: debug
-  Release: release
-
 targets:
   ScheduleApp:
     type: application
@@ -17,5 +13,3 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.scheduleapp
-        SWIFT_OPTIMIZATION_LEVEL: "-Onone"
-        SWIFT_COMPILATION_MODE: "singlefile"
